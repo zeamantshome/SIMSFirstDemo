@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SIMS</string>
+    <string name="home_title">Student Information Management System</string>
+    <string name="home_subtitle">First Demo • Student Records</string>
+    <string name="home_description">Register students and find their details in one place.</string>
+    <string name="add_student">Add Student</string>
+    <string name="view_students">View Students</string>
+    <string name="student_registration">Student Registration</string>
+    <string name="student_id_hint">Student ID</string>
+    <string name="full_name_hint">Full name</string>
+    <string name="department_hint">Department</string>
+    <string name="phone_hint">Phone number</string>
+    <string name="save_student">Save Student</string>
+    <string name="cancel">Cancel</string>
+    <string name="student_list_title">Registered Students</string>
+    <string name="search_hint">Search by ID, name, department, or phone</string>
+    <string name="no_students">No students saved yet. Add a student to get started.</string>
+    <string name="no_search_results">No matching students found.</string>
+    <string name="student_saved">Student saved. Showing the student list.</string>
+    <string name="student_save_failed">Student could not be saved.</string>
+    <string name="add_another_student">Add Another Student</string>
+    <string name="home">Home</string>
+</resources>
+
