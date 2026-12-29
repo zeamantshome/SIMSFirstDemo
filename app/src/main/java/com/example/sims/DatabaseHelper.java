@@ -79,5 +79,85 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         return students;
     }
+
+    // Update an existing student
+    public boolean updateStudent(
+            long databaseId,
+            String studentId,
+            String fullName,
+            String department,
+            String phoneNumber) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_STUDENT_ID, studentId);
+        values.put(COLUMN_FULL_NAME, fullName);
+        values.put(COLUMN_DEPARTMENT, department);
+        values.put(COLUMN_PHONE, phoneNumber);
+
+        int rowsUpdated = db.update(
+                TABLE_STUDENTS,
+                values,
+                COLUMN_ROW_ID + "=?",
+                new String[]{String.valueOf(databaseId)}
+        );
+
+        return rowsUpdated > 0;
+    }
+
+    // Delete an existing student
+    public boolean deleteStudent(long databaseId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        int rowsDeleted = db.delete(
+                TABLE_STUDENTS,
+                COLUMN_ROW_ID + "=?",
+                new String[]{String.valueOf(databaseId)}
+        );
+
+        return rowsDeleted > 0;
+    }
+
+    // Get one student using the database ID
+    public Student getStudentById(long databaseId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_STUDENTS,
+                new String[]{
+                        COLUMN_ROW_ID,
+                        COLUMN_STUDENT_ID,
+                        COLUMN_FULL_NAME,
+                        COLUMN_DEPARTMENT,
+                        COLUMN_PHONE
+                },
+                COLUMN_ROW_ID + "=?",
+                new String[]{String.valueOf(databaseId)},
+                null,
+                null,
+                null
+        );
+
+        try {
+            if (cursor.moveToFirst()) {
+
+                return new Student(
+                        cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_ROW_ID)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_STUDENT_ID)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FULL_NAME)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DEPARTMENT)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_PHONE))
+                );
+            }
+
+            return null;
+
+        } finally {
+            cursor.close();
+        }
+    }
 }
 
