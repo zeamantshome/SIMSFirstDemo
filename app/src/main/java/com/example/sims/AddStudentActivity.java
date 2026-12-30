@@ -103,6 +103,29 @@ public class AddStudentActivity extends Activity {
             return;
         }
 
+
+// Check whether this Student ID already exists
+        boolean idAlreadyExists = databaseHelper.isStudentIdTaken(
+                studentId,
+                editingStudentId
+        );
+
+        if (idAlreadyExists) {
+
+            studentIdInput.setError("Student ID already exists.");
+
+            studentIdInput.requestFocus();
+
+            Toast.makeText(
+                    this,
+                    "This Student ID is already registered.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+
         boolean saved;
 
         if (editingStudentId != -1) {

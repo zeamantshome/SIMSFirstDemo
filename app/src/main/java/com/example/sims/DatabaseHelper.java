@@ -159,5 +159,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
     }
+
+
+    // Check whether a Student ID is already registered.
+    // The excluded ID allows a student to keep their own ID when editing.
+    public boolean isStudentIdTaken(
+            String studentId,
+            long excludedDatabaseId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT 1 FROM " + TABLE_STUDENTS
+                        + " WHERE LOWER(TRIM(" + COLUMN_STUDENT_ID
+                        + ")) = LOWER(TRIM(?))"
+                        + " AND " + COLUMN_ROW_ID + " != ? LIMIT 1",
+                new String[]{
+                        studentId.trim(),
+                        String.valueOf(excludedDatabaseId)
+                }
+        );
+
+        try {
+            return cursor.moveToFirst();
+        } finally {
+            cursor.close();
+        }
+    }
+
 }
 
