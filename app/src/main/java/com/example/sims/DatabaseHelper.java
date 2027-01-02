@@ -9,11 +9,27 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
+import android.database.sqlite.SQLiteConstraintException;
+
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "sims.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     private static final String TABLE_STUDENTS = "students";
+
+    // Grade table
+    private static final String TABLE_GRADES = "grades";
+
+    private static final String COLUMN_GRADE_ROW_ID = "_id";
+    private static final String COLUMN_GRADE_STUDENT_ID =
+            "student_database_id";
+    private static final String COLUMN_GRADE_SUBJECT = "subject";
+    private static final String COLUMN_GRADE_SCORE = "score";
+    private static final String COLUMN_GRADE_MAX_SCORE = "maximum_score";
+    private static final String COLUMN_GRADE_STATUS = "status";
+    private static final String COLUMN_GRADE_CREATED_AT = "created_at";
+
+
     private static final String COLUMN_ROW_ID = "_id";
     private static final String COLUMN_STUDENT_ID = "student_id";
     private static final String COLUMN_FULL_NAME = "full_name";
@@ -22,6 +38,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        db.setForeignKeyConstraintsEnabled(true);
     }
 
     @Override
@@ -34,11 +56,59 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COLUMN_PHONE + " TEXT"
                 + ")";
         db.execSQL(createTable);
+        createGradesTable(db);
     }
 
+
+    private void createGradesTable(SQLiteDatabase db) {
+
+        String createGradesTable = "CREATE TABLE IF NOT EXISTS "
+                + TABLE_GRADES + " ("
+
+                + COLUMN_GRADE_ROW_ID
+                + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+
+                + COLUMN_GRADE_STUDENT_ID
+                + " INTEGER NOT NULL, "
+
+                + COLUMN_GRADE_SUBJECT
+                + " TEXT NOT NULL, "
+
+                + COLUMN_GRADE_SCORE
+                + " REAL NOT NULL CHECK("
+                + COLUMN_GRADE_SCORE + " >= 0), "
+
+                + COLUMN_GRADE_MAX_SCORE
+                + " REAL NOT NULL CHECK("
+                + COLUMN_GRADE_MAX_SCORE + " > 0 AND "
+                + COLUMN_GRADE_SCORE + " <= "
+                + COLUMN_GRADE_MAX_SCORE + "), "
+
+                + COLUMN_GRADE_STATUS
+                + " TEXT NOT NULL DEFAULT 'DRAFT' "
+                + "CHECK(" + COLUMN_GRADE_STATUS
+                + " IN ('DRAFT', 'SUBMITTED', 'PUBLISHED')), "
+
+                + COLUMN_GRADE_CREATED_AT
+                + " TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+
+                + "FOREIGN KEY("
+                + COLUMN_GRADE_STUDENT_ID
+                + ") REFERENCES " + TABLE_STUDENTS
+                + "(" + COLUMN_ROW_ID + ") ON DELETE RESTRICT"
+                + ")";
+
+        db.execSQL(createGradesTable);
+    }
+
+
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // No schema upgrades are needed for this first demo.
+    public void onUpgrade(SQLiteDatabase db,
+                          int oldVersion, int newVersion) {
+
+        if (oldVersion < 2) {
+            createGradesTable(db);
+        }
     }
 
     public boolean insertStudent(String studentId, String fullName, String department, String phoneNumber) {
@@ -107,18 +177,28 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // Delete an existing student
+
     public boolean deleteStudent(long databaseId) {
 
         SQLiteDatabase db = getWritableDatabase();
 
-        int rowsDeleted = db.delete(
-                TABLE_STUDENTS,
-                COLUMN_ROW_ID + "=?",
-                new String[]{String.valueOf(databaseId)}
-        );
+        try {
 
-        return rowsDeleted > 0;
+            int rowsDeleted = db.delete(
+                    TABLE_STUDENTS,
+                    COLUMN_ROW_ID + "=?",
+                    new String[]{String.valueOf(databaseId)}
+            );
+
+            return rowsDeleted > 0;
+
+        } catch (SQLiteConstraintException e) {
+
+            // A student with linked academic records cannot be deleted.
+            return false;
+        }
     }
+
 
     // Get one student using the database ID
     public Student getStudentById(long databaseId) {
@@ -186,6 +266,147 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
     }
+
+
+    public boolean insertGrade(
+            long studentDatabaseId,
+            String subject,
+            double score,
+            double maximumScore) {
+
+        // Validate grade information
+        if (studentDatabaseId <= 0
+                || subject == null
+                || subject.trim().isEmpty()
+                || Double.isNaN(score)
+                || Double.isInfinite(score)
+                || Double.isNaN(maximumScore)
+                || Double.isInfinite(maximumScore)
+                || score < 0
+                || maximumScore <= 0
+                || score > maximumScore) {
+
+            return false;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put(COLUMN_GRADE_STUDENT_ID, studentDatabaseId);
+        values.put(COLUMN_GRADE_SUBJECT, subject.trim());
+        values.put(COLUMN_GRADE_SCORE, score);
+        values.put(COLUMN_GRADE_MAX_SCORE, maximumScore);
+        values.put(COLUMN_GRADE_STATUS, "DRAFT");
+
+        try {
+
+            long result = db.insert(TABLE_GRADES, null, values);
+
+            return result != -1;
+
+        } catch (SQLiteConstraintException e) {
+
+            return false;
+        }
+    }
+
+
+    public List<Grade> getAllGrades() {
+
+        List<Grade> grades = new ArrayList<>();
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        String query =
+                "SELECT g._id AS grade_id, "
+                        + "g.student_database_id AS student_database_id, "
+                        + "s.student_id AS student_id, "
+                        + "s.full_name AS student_name, "
+                        + "g.subject AS subject, "
+                        + "g.score AS score, "
+                        + "g.maximum_score AS maximum_score, "
+                        + "g.status AS status "
+                        + "FROM grades g "
+                        + "INNER JOIN students s "
+                        + "ON g.student_database_id = s._id "
+                        + "ORDER BY g.created_at DESC, g._id DESC";
+
+        Cursor cursor = db.rawQuery(query, null);
+
+        try {
+
+            while (cursor.moveToNext()) {
+
+                grades.add(new Grade(
+                        cursor.getLong(cursor.getColumnIndexOrThrow("grade_id")),
+                        cursor.getLong(cursor.getColumnIndexOrThrow("student_database_id")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("student_id")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("student_name")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("subject")),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow("score")),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow("maximum_score")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("status"))
+                ));
+            }
+
+        } finally {
+            cursor.close();
+        }
+
+        return grades;
+    }
+
+
+    public List<Grade> getGradesForStudent(long studentDatabaseId) {
+
+        List<Grade> grades = new ArrayList<>();
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        String query =
+                "SELECT g._id AS grade_id, "
+                        + "g.student_database_id AS student_database_id, "
+                        + "s.student_id AS student_id, "
+                        + "s.full_name AS student_name, "
+                        + "g.subject AS subject, "
+                        + "g.score AS score, "
+                        + "g.maximum_score AS maximum_score, "
+                        + "g.status AS status "
+                        + "FROM grades g "
+                        + "INNER JOIN students s "
+                        + "ON g.student_database_id = s._id "
+                        + "WHERE g.student_database_id = ? "
+                        + "ORDER BY g.created_at DESC, g._id DESC";
+
+        Cursor cursor = db.rawQuery(
+                query,
+                new String[]{String.valueOf(studentDatabaseId)}
+        );
+
+        try {
+
+            while (cursor.moveToNext()) {
+
+                grades.add(new Grade(
+                        cursor.getLong(cursor.getColumnIndexOrThrow("grade_id")),
+                        cursor.getLong(cursor.getColumnIndexOrThrow("student_database_id")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("student_id")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("student_name")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("subject")),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow("score")),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow("maximum_score")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("status"))
+                ));
+            }
+
+        } finally {
+            cursor.close();
+        }
+
+        return grades;
+    }
+
 
 }
 

@@ -77,7 +77,10 @@ public class DashboardActivity extends Activity {
                         showMessage("Attendance management is upcoming."));
 
                 actionTwo.setOnClickListener(v ->
-                        showMessage("Grade entry is upcoming."));
+                        startActivity(new Intent(
+                                this,
+                                EnterGradeActivity.class
+                        )));
 
                 actionThree.setOnClickListener(v ->
                         showMessage("Grade records are upcoming."));
