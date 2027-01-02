@@ -38,6 +38,10 @@
             android:name=".EnterGradeActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".GradeRecordsActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>

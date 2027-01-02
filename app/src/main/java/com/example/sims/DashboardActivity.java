@@ -83,7 +83,10 @@ public class DashboardActivity extends Activity {
                         )));
 
                 actionThree.setOnClickListener(v ->
-                        showMessage("Grade records are upcoming."));
+                        startActivity(new Intent(
+                                this,
+                                GradeRecordsActivity.class
+                        )));
 
                 break;
 
